@@ -193,7 +193,7 @@ const MockDashboard = ({ onCreate }: { onCreate?: () => void }) => {
     ];
 
     return (
-        <div className="mt-6 space-y-5 animate-fadeUp-3">
+        <div className="mt-6 space-y-5 ">
             <div className="mb-3 flex items-center gap-2">
                 <TrendingUp className="w-5 h-5 text-indigo-700" />
                 <h2 className="text-lg font-bold text-slate-800">Mock Analytics</h2>

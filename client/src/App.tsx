@@ -177,7 +177,7 @@ function App() {
           </div>
 
           {activePage === 'home' && (
-            <div key={pageKey} className="mx-auto w-full max-w-6xl flex-1 animate-pageEnter">
+            <div key={pageKey} className="mx-auto w-full max-w-6xl flex-1">
               <div className="mb-7 flex flex-col items-start justify-between gap-5 md:flex-row md:items-end"><div><div className="mb-2 text-[9px] font-bold tracking-[1.25px] text-slate-500">WORKSPACE OVERVIEW</div><h1 className="max-w-2xl text-3xl font-semibold tracking-tight text-slate-900">Build against a backend that isn’t ready yet.</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Create predictable API endpoints, wire up your frontend, and inspect every request in one place.</p></div><button onClick={() => handlePageChange('create')} className="inline-flex items-center gap-2 whitespace-nowrap rounded-md bg-indigo-600 px-4 py-3 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"><PlusCircle size={17} /> New endpoint</button></div>
               <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="min-h-[104px] rounded-lg border border-slate-200 bg-white p-4 shadow-sm"><span className="block text-xs font-medium text-slate-500">Endpoints</span><strong className="mt-1 block text-2xl font-semibold text-slate-900">{overviewStats?.mocks ?? '—'}</strong><small className="text-xs text-slate-500">Configured in this workspace</small></div>
@@ -196,7 +196,7 @@ function App() {
             </div>
           )}
           {activePage === 'create' && (
-            <div key={pageKey} className="mx-auto w-full max-w-6xl py-5 font-sans animate-pageEnter flex-1">
+            <div key={pageKey} className="mx-auto w-full max-w-6xl py-5 font-sans flex-1">
               <div className="mb-6 border-b border-slate-200 pb-5">
               <p className="mb-1 text-xs font-semibold uppercase tracking-[.12em] text-indigo-700">{editingMock ? 'Endpoint settings' : 'New endpoint'}</p>
               <h1 className="text-3xl font-semibold tracking-tight text-slate-900">
@@ -224,7 +224,7 @@ function App() {
           )}
 
           {activePage === 'mocks' && (
-            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl animate-pageEnter flex-1 font-sans">
+            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl flex-1 font-sans">
               <div className="mb-5 flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end"><div><p className="mb-1 text-xs font-semibold uppercase tracking-[.12em] text-indigo-700">Workspace</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Endpoints</h1><p className="mt-1 text-sm text-slate-600">Manage routes, responses and request history.</p></div><button onClick={() => handlePageChange('create')} className="inline-flex items-center gap-2 self-start rounded-md bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 sm:self-auto"><PlusCircle size={16}/> New endpoint</button></div>
               <CollectionManager
                 activeCollection={activeCollection}
@@ -240,21 +240,21 @@ function App() {
           )}
 
           {activePage === 'analytics' && (
-            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl animate-pageEnter flex-1 font-sans">
+            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl flex-1 font-sans">
               <div className="mb-6 border-b border-slate-200 pb-5"><p className="mb-1 text-xs font-semibold uppercase tracking-[.12em] text-indigo-700">Observe</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Analytics</h1><p className="mt-1 text-sm text-slate-600">Understand traffic, latency and endpoint usage.</p></div>
               <MockDashboard onCreate={() => handlePageChange('create')} />
             </div>
           )}
 
           {activePage === 'logs' && (
-            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl animate-pageEnter flex-1 font-sans">
+            <div key={pageKey} className="mx-auto mt-8 w-full max-w-6xl flex-1 font-sans">
               <div className="mb-6 border-b border-slate-200 pb-5"><p className="mb-1 text-xs font-semibold uppercase tracking-[.12em] text-indigo-700">Observe</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Request logs</h1><p className="mt-1 text-sm text-slate-600">Inspect requests and response payloads from your mock endpoints.</p></div>
               <SidebarRequestLogs />
             </div>
           )}
 
           {activePage === 'settings' && (
-            <div key={pageKey} className="mx-auto mt-8 w-full max-w-4xl space-y-6 font-sans animate-pageEnter flex-1">
+            <div key={pageKey} className="mx-auto mt-8 w-full max-w-4xl space-y-6 font-sans flex-1">
 
               <div className="mb-6 border-b border-slate-200 pb-5"><p className="mb-1 text-xs font-semibold uppercase tracking-[.12em] text-indigo-700">Preferences</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Settings</h1><p className="mt-1 text-sm text-slate-600">Manage your account and workspace behavior.</p></div>
 
