@@ -4,10 +4,10 @@ const Navbar = () => {
       <div className="container mx-auto px-6 py-4 flex justify-between items-center  rounded-xl ">
       
         <div className="flex items-center">
-          <svg className="w-8 h-8 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-8 h-8 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          <h1 className="text-xl font-semibold text-white ml-2">MockFlow</h1>
+          <h1 className="text-xl font-semibold text-slate-800 ml-2">MockFlow</h1>
         </div>
 
       
@@ -15,7 +15,7 @@ const Navbar = () => {
           href="https://github.com/SaurabhShisode"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-gray-300 hover:text-white flex items-center gap-2"
+          className="text-slate-600 hover:text-slate-800 flex items-center gap-2"
         >
         
           <svg

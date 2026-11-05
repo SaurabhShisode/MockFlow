@@ -152,7 +152,7 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600/20 to-indigo-600/20 border border-purple-500/20 text-purple-300 hover:from-purple-600/30 hover:to-indigo-600/30 text-[11px] font-medium transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600/20 to-indigo-600/20 border border-indigo-500/20 text-indigo-700 hover:from-indigo-600/30 hover:to-indigo-600/30 text-[11px] font-medium transition cursor-pointer"
             >
                 <Sparkles size={12} />
                 Generate with AI
@@ -160,32 +160,32 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
 
             {isOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
-                    <div className="relative bg-[#0f1129] rounded-2xl border border-white/10 w-full max-w-2xl max-h-[85vh] overflow-hidden shadow-2xl animate-paletteIn">
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                    <div className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setIsOpen(false)} />
+                    <div className="relative bg-white rounded-2xl border border-slate-200 w-full max-w-2xl max-h-[85vh] overflow-hidden shadow-2xl animate-paletteIn">
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
                             <div className="flex items-center gap-2">
-                                <Sparkles className="w-5 h-5 text-purple-400" />
-                                <h2 className="text-lg font-bold text-white">AI Response Generator</h2>
+                                <Sparkles className="w-5 h-5 text-indigo-700" />
+                                <h2 className="text-lg font-bold text-slate-800">AI Response Generator</h2>
                             </div>
-                            <button onClick={() => setIsOpen(false)} className="text-gray-500 hover:text-white cursor-pointer"><X size={18} /></button>
+                            <button onClick={() => setIsOpen(false)} className="text-slate-500 hover:text-slate-800 cursor-pointer"><X size={18} /></button>
                         </div>
 
                         <div className="p-6 space-y-5 overflow-y-auto max-h-[calc(85vh-130px)]">
                             <div>
-                                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold mb-3 block">Choose Data Type</span>
+                                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold mb-3 block">Choose Data Type</span>
                                 <div className="grid grid-cols-5 gap-2">
                                     {PRESETS.map(p => (
                                         <button
                                             key={p.key}
                                             onClick={() => { setSelectedPreset(p.key); setPreview(''); }}
                                             className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border transition cursor-pointer ${selectedPreset === p.key
-                                                    ? 'bg-indigo-600/20 border-indigo-500/40 text-white'
-                                                    : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10'
+                                                    ? 'bg-indigo-50 border-indigo-200 text-indigo-700'
+                                                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-50'
                                                 }`}
                                         >
                                             <span className="text-xl">{p.icon}</span>
                                             <span className="text-xs font-medium">{p.label}</span>
-                                            <span className="text-[9px] text-gray-500 leading-tight text-center">{p.desc}</span>
+                                            <span className="text-[9px] text-slate-500 leading-tight text-center">{p.desc}</span>
                                         </button>
                                     ))}
                                 </div>
@@ -193,11 +193,11 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
 
                             <div>
                                 <div className="flex items-center justify-between mb-2">
-                                    <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold flex items-center gap-1">
+                                    <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold flex items-center gap-1">
                                         <Sliders size={10} />
                                         Count
                                     </span>
-                                    <span className="text-sm font-mono text-indigo-300 font-bold">{count}</span>
+                                    <span className="text-sm font-mono text-indigo-700 font-bold">{count}</span>
                                 </div>
                                 <input
                                     type="range"
@@ -207,7 +207,7 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
                                     onChange={e => { setCount(Number(e.target.value)); setPreview(''); }}
                                     className="w-full accent-indigo-500 cursor-pointer"
                                 />
-                                <div className="flex justify-between text-[9px] text-gray-600 mt-1">
+                                <div className="flex justify-between text-[9px] text-slate-400 mt-1">
                                     <span>1</span><span>25</span><span>50</span>
                                 </div>
                             </div>
@@ -215,7 +215,7 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
                             <button
                                 type="button"
                                 onClick={generate}
-                                className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                                className="w-full py-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
                             >
                                 <Zap size={16} />
                                 Generate {count} {PRESETS.find(p => p.key === selectedPreset)?.label}
@@ -224,10 +224,10 @@ const AiResponseGenerator = ({ onInsert }: AiResponseGeneratorProps) => {
                             {preview && (
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
-                                        <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Preview</span>
-                                        <span className="text-[10px] text-gray-600">{(preview.length / 1024).toFixed(1)} KB</span>
+                                        <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Preview</span>
+                                        <span className="text-[10px] text-slate-400">{(preview.length / 1024).toFixed(1)} KB</span>
                                     </div>
-                                    <pre className="bg-black/30 rounded-xl p-4 text-xs text-gray-300 font-mono overflow-auto max-h-48 border border-white/5">
+                                    <pre className="bg-slate-100 rounded-lg p-4 text-xs text-slate-800 font-mono overflow-auto max-h-48 border border-slate-200">
                                         {preview.slice(0, 2000)}{preview.length > 2000 ? '\n...' : ''}
                                     </pre>
                                     <button

@@ -119,9 +119,9 @@ const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
     return (
         <div className="space-y-2">
             <div className="grid grid-cols-[1fr_120px_1fr_32px] gap-2 px-1 mb-1">
-                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Field Name</span>
-                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Type</span>
-                <span className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Value</span>
+                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Field Name</span>
+                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Type</span>
+                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Value</span>
                 <span />
             </div>
 
@@ -132,13 +132,13 @@ const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
                         value={field.name}
                         onChange={e => updateField(field.id, { name: e.target.value })}
                         placeholder="key"
-                        className="px-3 py-2 bg-black/20 border border-white/10 rounded-lg text-sm text-white placeholder:text-gray-600 outline-none focus:border-indigo-500 transition font-mono"
+                        className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono"
                     />
 
                     <select
                         value={field.type}
                         onChange={e => updateField(field.id, { type: e.target.value as Field['type'], value: '' })}
-                        className="px-2 py-2 bg-black/20 border border-white/10 rounded-lg text-sm text-white outline-none focus:border-indigo-500 transition cursor-pointer"
+                        className="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 outline-none focus:border-indigo-500 transition cursor-pointer"
                     >
                         {TYPE_OPTIONS.map(t => (
                             <option key={t.value} value={t.value}>{t.label}</option>
@@ -149,20 +149,20 @@ const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
                         <select
                             value={field.value || 'false'}
                             onChange={e => updateField(field.id, { value: e.target.value })}
-                            className="px-2 py-2 bg-black/20 border border-white/10 rounded-lg text-sm text-white outline-none focus:border-indigo-500 transition cursor-pointer"
+                            className="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 outline-none focus:border-indigo-500 transition cursor-pointer"
                         >
                             <option value="true">true</option>
                             <option value="false">false</option>
                         </select>
                     ) : field.type === 'null' ? (
-                        <div className="px-3 py-2 bg-black/10 border border-white/5 rounded-lg text-sm text-gray-500 italic">null</div>
+                        <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-500 italic">null</div>
                     ) : field.type === 'array' || field.type === 'object' ? (
                         <textarea
                             value={field.value}
                             onChange={e => updateField(field.id, { value: e.target.value })}
                             placeholder={field.type === 'array' ? '["item1", "item2"]' : '{"nested": "value"}'}
                             rows={2}
-                            className="px-3 py-2 bg-black/20 border border-white/10 rounded-lg text-sm text-white placeholder:text-gray-600 outline-none focus:border-indigo-500 transition font-mono resize-y"
+                            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono resize-y"
                         />
                     ) : (
                         <input
@@ -170,13 +170,13 @@ const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
                             value={field.value}
                             onChange={e => updateField(field.id, { value: e.target.value })}
                             placeholder={field.type === 'number' ? '0' : 'value'}
-                            className="px-3 py-2 bg-black/20 border border-white/10 rounded-lg text-sm text-white placeholder:text-gray-600 outline-none focus:border-indigo-500 transition font-mono"
+                            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono"
                         />
                     )}
 
                     <button
                         onClick={() => removeField(field.id)}
-                        className="p-2 rounded-lg bg-white/5 text-gray-500 hover:text-red-400 hover:bg-red-500/10 transition cursor-pointer"
+                        className="p-2 rounded-lg bg-slate-50 text-slate-500 hover:text-rose-700 hover:bg-red-500/10 transition cursor-pointer"
                         title="Remove field"
                     >
                         <Trash2 size={14} />
@@ -186,7 +186,7 @@ const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
 
             <button
                 onClick={addField}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-white/15 text-xs text-gray-400 hover:text-white hover:border-white/25 transition cursor-pointer w-fit"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-white/15 text-xs text-slate-500 hover:text-slate-800 hover:border-white/25 transition cursor-pointer w-fit"
             >
                 <Plus size={14} />
                 Add Field

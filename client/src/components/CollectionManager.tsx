@@ -136,8 +136,8 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
     return (
         <div className="mb-4">
             <div className="flex items-center gap-2 mb-2">
-                <FolderOpen className="w-4 h-4 text-indigo-400" />
-                <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Collections</span>
+                <FolderOpen className="w-4 h-4 text-indigo-700" />
+                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Collections</span>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +146,7 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                     onClick={() => onSelectCollection(null)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${activeCollection === null
                             ? 'bg-indigo-600 text-white border-indigo-500'
-                            : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10'
+                            : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-50'
                         }`}
                 >
                     All
@@ -163,7 +163,7 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                                     onClick={() => setShowColorPicker(showColorPicker === c._id ? null : c._id)}
                                 />
                                 {showColorPicker === c._id && (
-                                    <div className="absolute top-8 left-0 z-10 flex gap-1 bg-gray-900 border border-white/10 p-2 rounded-lg">
+                                    <div className="absolute top-8 left-0 z-10 flex gap-1 bg-white border border-slate-200 p-2 rounded-lg">
                                         {PRESET_COLORS.map(color => (
                                             <button
                                                 key={color}
@@ -179,17 +179,17 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                                     value={inputName}
                                     onChange={e => setInputName(e.target.value)}
                                     onKeyDown={handleKeyDown}
-                                    className="bg-transparent border border-white/20 rounded px-2 py-0.5 text-xs text-white outline-none w-24 focus:border-indigo-500"
+                                    className="bg-transparent border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-800 outline-none w-24 focus:border-indigo-500"
                                 />
-                                <button onClick={() => updateCollection(c._id)} className="text-green-400 hover:text-green-300 cursor-pointer"><Check size={14} /></button>
-                                <button onClick={() => { setEditingId(null); setInputName(''); }} className="text-gray-500 hover:text-gray-300 cursor-pointer"><X size={14} /></button>
+                                <button onClick={() => updateCollection(c._id)} className="text-emerald-700 hover:text-emerald-800 cursor-pointer"><Check size={14} /></button>
+                                <button onClick={() => { setEditingId(null); setInputName(''); }} className="text-slate-500 hover:text-slate-600 cursor-pointer"><X size={14} /></button>
                             </div>
                         ) : (
                             <button
                                 onClick={() => onSelectCollection(activeCollection === c._id ? null : c._id)}
                                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${activeCollection === c._id
-                                        ? 'text-white border-white/20'
-                                        : 'bg-white/5 text-gray-400 border-white/10 hover:bg-white/10'
+                                        ? 'text-slate-800 border-slate-200'
+                                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-50'
                                     }`}
                                 style={activeCollection === c._id ? { backgroundColor: c.color + '33', borderColor: c.color + '66' } : {}}
                             >
@@ -201,8 +201,8 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                         {/* hover actions */}
                         {editingId !== c._id && (
                             <div className="hidden group-hover:flex items-center gap-0.5 ml-1">
-                                <button onClick={() => startEdit(c)} className="text-gray-500 hover:text-white cursor-pointer p-0.5"><Pencil size={11} /></button>
-                                <button onClick={() => deleteCollection(c._id)} className="text-gray-500 hover:text-red-400 cursor-pointer p-0.5"><Trash2 size={11} /></button>
+                                <button onClick={() => startEdit(c)} className="text-slate-500 hover:text-slate-800 cursor-pointer p-0.5"><Pencil size={11} /></button>
+                                <button onClick={() => deleteCollection(c._id)} className="text-slate-500 hover:text-rose-700 cursor-pointer p-0.5"><Trash2 size={11} /></button>
                             </div>
                         )}
                     </div>
@@ -217,7 +217,7 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                             onClick={() => setShowColorPicker(showColorPicker === '__new__' ? null : '__new__')}
                         />
                         {showColorPicker === '__new__' && (
-                            <div className="absolute top-8 z-10 flex gap-1 bg-gray-900 border border-white/10 p-2 rounded-lg">
+                            <div className="absolute top-8 z-10 flex gap-1 bg-white border border-slate-200 p-2 rounded-lg">
                                 {PRESET_COLORS.map(color => (
                                     <button
                                         key={color}
@@ -234,15 +234,15 @@ const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionM
                             onChange={e => setInputName(e.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder="Collection name..."
-                            className="bg-transparent border border-white/20 rounded px-2 py-0.5 text-xs text-white placeholder:text-gray-600 outline-none w-28 focus:border-indigo-500"
+                            className="bg-transparent border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none w-28 focus:border-indigo-500"
                         />
-                        <button onClick={createCollection} className="text-green-400 hover:text-green-300 cursor-pointer"><Check size={14} /></button>
-                        <button onClick={() => { setIsCreating(false); setInputName(''); }} className="text-gray-500 hover:text-gray-300 cursor-pointer"><X size={14} /></button>
+                        <button onClick={createCollection} className="text-emerald-700 hover:text-emerald-800 cursor-pointer"><Check size={14} /></button>
+                        <button onClick={() => { setIsCreating(false); setInputName(''); }} className="text-slate-500 hover:text-slate-600 cursor-pointer"><X size={14} /></button>
                     </div>
                 ) : (
                     <button
                         onClick={() => { setIsCreating(true); setEditingId(null); setInputName(''); }}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-gray-500 border border-dashed border-white/10 hover:text-white hover:border-white/20 transition cursor-pointer"
+                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-slate-500 border border-dashed border-slate-200 hover:text-slate-800 hover:border-slate-200 transition cursor-pointer"
                     >
                         <Plus size={12} />
                         New

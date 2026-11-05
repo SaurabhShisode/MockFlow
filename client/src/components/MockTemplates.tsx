@@ -116,9 +116,9 @@ const TEMPLATES: Template[] = [
 
 const methodBadgeColor = (m: string) => {
     switch (m) {
-        case 'GET': return 'bg-green-500/20 text-green-400';
-        case 'POST': return 'bg-blue-500/20 text-blue-400';
-        default: return 'bg-purple-500/20 text-purple-400';
+        case 'GET': return 'bg-emerald-50 text-emerald-700 border border-emerald-100';
+        case 'POST': return 'bg-indigo-50 text-indigo-700 border border-indigo-100';
+        default: return 'bg-indigo-500/20 text-indigo-700';
     }
 };
 
@@ -130,8 +130,8 @@ const MockTemplates = ({ onApplyTemplate }: MockTemplatesProps) => {
     return (
         <div className="mb-8">
             <div className="flex items-center gap-2 mb-4">
-                <Rocket className="w-4 h-4 text-indigo-400" />
-                <h3 className="text-sm font-semibold text-gray-300">Quick Start Templates</h3>
+                <Rocket className="w-4 h-4 text-indigo-700" />
+                <h3 className="text-sm font-semibold text-slate-600">Quick Start Templates</h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -139,20 +139,20 @@ const MockTemplates = ({ onApplyTemplate }: MockTemplatesProps) => {
                     <button
                         key={template.id}
                         onClick={() => onApplyTemplate(template.data)}
-                        className="group glass-card p-4 rounded-xl text-left hover:border-indigo-500/30 transition-all cursor-pointer"
+                        className="group rounded-lg border border-slate-200 bg-white shadow-sm p-4 rounded-xl text-left hover:border-indigo-500/30 transition-all cursor-pointer"
                     >
                         <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-400 shrink-0 group-hover:bg-indigo-500/25 transition">
+                            <div className="w-9 h-9 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-700 shrink-0 group-hover:bg-indigo-500/25 transition">
                                 {template.icon}
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-sm font-semibold text-white truncate">{template.title}</span>
+                                    <span className="text-sm font-semibold text-slate-800 truncate">{template.title}</span>
                                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${methodBadgeColor(template.method)}`}>
                                         {template.method}
                                     </span>
                                 </div>
-                                <p className="text-[11px] text-gray-500 leading-tight">{template.subtitle}</p>
+                                <p className="text-[11px] text-slate-500 leading-tight">{template.subtitle}</p>
                             </div>
                         </div>
                     </button>

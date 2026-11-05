@@ -7,9 +7,9 @@ import {
     ScrollText,
     Settings,
     Pencil,
-    Download,
     ArrowRight,
-    Command
+    Command,
+    BarChart3
 } from 'lucide-react';
 
 interface Mock {
@@ -42,11 +42,11 @@ interface PaletteItem {
 
 const methodBadgeColor = (m: string) => {
     switch (m) {
-        case 'GET': return 'bg-green-500/20 text-green-400';
-        case 'POST': return 'bg-blue-500/20 text-blue-400';
-        case 'PUT': return 'bg-yellow-500/20 text-yellow-400';
-        case 'DELETE': return 'bg-red-500/20 text-red-400';
-        default: return 'bg-purple-500/20 text-purple-400';
+        case 'GET': return 'bg-emerald-50 text-emerald-700 border border-emerald-100';
+        case 'POST': return 'bg-indigo-50 text-indigo-700 border border-indigo-100';
+        case 'PUT': return 'bg-amber-50 text-amber-700 border border-amber-100';
+        case 'DELETE': return 'bg-rose-50 text-rose-700 border border-rose-100';
+        default: return 'bg-indigo-500/20 text-indigo-700';
     }
 };
 
@@ -67,15 +67,14 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
     const allItems: PaletteItem[] = useMemo(() => {
         const pages: PaletteItem[] = [
             { id: 'page-home', label: 'Overview', category: 'Pages', icon: <Home className="w-4 h-4" />, action: () => { onNavigate('home'); onClose(); } },
-            { id: 'page-create', label: 'Create Mock', category: 'Pages', icon: <PlusCircle className="w-4 h-4" />, action: () => { onNavigate('create'); onClose(); } },
-            { id: 'page-mocks', label: 'Your Mocks', category: 'Pages', icon: <List className="w-4 h-4" />, action: () => { onNavigate('mocks'); onClose(); } },
+            { id: 'page-mocks', label: 'Endpoints', category: 'Pages', icon: <List className="w-4 h-4" />, action: () => { onNavigate('mocks'); onClose(); } },
             { id: 'page-logs', label: 'Request Logs', category: 'Pages', icon: <ScrollText className="w-4 h-4" />, action: () => { onNavigate('logs'); onClose(); } },
+            { id: 'page-analytics', label: 'Analytics', category: 'Pages', icon: <BarChart3 className="w-4 h-4" />, action: () => { onNavigate('analytics'); onClose(); } },
             { id: 'page-settings', label: 'Settings', category: 'Pages', icon: <Settings className="w-4 h-4" />, action: () => { onNavigate('settings'); onClose(); } },
         ];
 
         const actions: PaletteItem[] = [
-            { id: 'action-new', label: 'New Mock', category: 'Actions', icon: <PlusCircle className="w-4 h-4 text-green-400" />, subtitle: 'Create a new mock endpoint', action: () => { onNavigate('create'); onClose(); } },
-            { id: 'action-export', label: 'Export Mocks', category: 'Actions', icon: <Download className="w-4 h-4 text-indigo-400" />, subtitle: 'Download all mocks as JSON', action: () => { onNavigate('mocks'); onClose(); } },
+            { id: 'action-new', label: 'New endpoint', category: 'Actions', icon: <PlusCircle className="w-4 h-4 text-indigo-700" />, subtitle: 'Create a new mock API route', action: () => { onNavigate('create'); onClose(); } },
         ];
 
         const mockItems: PaletteItem[] = mocks.map(mock => ({
@@ -142,15 +141,14 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
     let flatIndex = -1;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]" onClick={onClose}>
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/25 px-4 pt-[12vh] backdrop-blur-[2px]" onClick={onClose}>
 
             <div
-                className="relative w-full max-w-lg bg-[#0f1129] border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-paletteIn"
+                className="relative w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15 animate-paletteIn"
                 onClick={e => e.stopPropagation()}
             >
-                <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
-                    <Search className="w-5 h-5 text-gray-400 shrink-0" />
+                <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
+                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-indigo-50 text-indigo-700"><Search className="h-4 w-4" /></div>
                     <input
                         ref={inputRef}
                         type="text"
@@ -158,22 +156,22 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
                         onChange={e => setQuery(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder="Search mocks, pages, actions..."
-                        className="flex-1 bg-transparent text-white text-sm outline-none placeholder:text-gray-500"
+                        className="flex-1 bg-transparent text-slate-800 text-sm outline-none placeholder:text-slate-500"
                     />
-                    <kbd className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] text-gray-500 font-mono">
+                    <kbd className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-500 font-mono">
                         ESC
                     </kbd>
                 </div>
 
-                <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-2">
+                <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-2.5">
                     {filtered.length === 0 ? (
-                        <div className="text-center py-8 text-gray-500 text-sm">
+                        <div className="text-center py-8 text-slate-500 text-sm">
                             No results for "{query}"
                         </div>
                     ) : (
                         Object.entries(grouped).map(([category, items]) => (
-                            <div key={category} className="mb-2">
-                                <div className="px-2 py-1.5 text-[10px] font-semibold text-gray-500 uppercase tracking-wider">
+                            <div key={category} className="mb-3">
+                                <div className="px-2 py-2 text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">
                                     {category}
                                 </div>
                                 {items.map(item => {
@@ -186,10 +184,10 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
                                             data-selected={isSelected}
                                             onClick={item.action}
                                             onMouseEnter={() => setSelectedIndex(currentIndex)}
-                                            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${isSelected ? 'bg-indigo-600/20 text-white' : 'text-gray-300 hover:bg-white/5'
+                                            className={`w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors cursor-pointer ${isSelected ? 'bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-100' : 'text-slate-600 hover:bg-slate-50'
                                                 }`}
                                         >
-                                            <span className={`shrink-0 ${isSelected ? 'text-indigo-400' : 'text-gray-500'}`}>{item.icon}</span>
+                                            <span className={`shrink-0 ${isSelected ? 'text-indigo-700' : 'text-slate-500'}`}>{item.icon}</span>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
                                                     {item.badge && (
@@ -200,10 +198,10 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
                                                     <span className="text-sm truncate">{item.label}</span>
                                                 </div>
                                                 {item.subtitle && (
-                                                    <span className="text-[11px] text-gray-500 truncate block">{item.subtitle}</span>
+                                                    <span className="text-[11px] text-slate-500 truncate block">{item.subtitle}</span>
                                                 )}
                                             </div>
-                                            <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-opacity ${isSelected ? 'opacity-100 text-indigo-400' : 'opacity-0'}`} />
+                                            <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-opacity ${isSelected ? 'opacity-100 text-indigo-700' : 'opacity-0'}`} />
                                         </button>
                                     );
                                 })}
@@ -212,11 +210,11 @@ const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: Comm
                     )}
                 </div>
 
-                <div className="flex items-center justify-between px-4 py-2 border-t border-white/10 text-[10px] text-gray-500">
+                <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[10px] text-slate-500">
                     <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-white/5 border border-white/10 font-mono">↑↓</kbd> navigate</span>
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-white/5 border border-white/10 font-mono">↵</kbd> select</span>
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-white/5 border border-white/10 font-mono">esc</kbd> close</span>
+                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">↑↓</kbd> navigate</span>
+                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">↵</kbd> select</span>
+                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">esc</kbd> close</span>
                     </div>
                     <span className="flex items-center gap-1"><Command className="w-3 h-3" />K to open</span>
                 </div>

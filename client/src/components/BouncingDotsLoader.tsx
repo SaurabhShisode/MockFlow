@@ -7,7 +7,7 @@ interface BouncingDotsLoaderProps {
 
 const BouncingDotsLoader: React.FC<BouncingDotsLoaderProps> = ({ 
   size = 'md', 
-  color = 'text-white' 
+  color = 'text-slate-800' 
 }) => {
   const sizeClasses = {
     sm: 'w-2 h-2',

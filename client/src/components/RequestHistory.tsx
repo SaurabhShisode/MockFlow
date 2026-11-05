@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import BouncingDotsLoader from './BouncingDotsLoader';
 import { useAuth } from '../context/AuthContext';
 
 
@@ -113,17 +112,18 @@ const RequestHistory = ({ mockId }: RequestHistoryProps) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-8">
-        <BouncingDotsLoader size="lg" color="text-indigo-400" />
-        <p className="text-gray-400 mt-4">Loading request history...</p>
-      </div>
+      <section aria-busy="true" aria-label="Loading request history" className="space-y-3 py-2">
+        <span className="sr-only">Loading request history…</span>
+        <div className="flex items-center justify-between"><div className="h-4 w-36 animate-pulse rounded bg-slate-200"/><div className="h-8 w-20 animate-pulse rounded-md bg-slate-100"/></div>
+        {[0, 1, 2].map(i => <div key={i} className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex items-center gap-3"><div className="h-6 w-14 animate-pulse rounded bg-indigo-50"/><div className="h-4 w-12 animate-pulse rounded bg-emerald-50"/><div className="h-4 flex-1 animate-pulse rounded bg-slate-100"/><div className="h-3 w-16 animate-pulse rounded bg-slate-100"/></div></div>)}
+      </section>
     );
   }
 
   return (
     <div className="space-y-4">
       <div className="flex justify-between gap-2 md:gap-0 items-center">
-        <h3 className="text-sm md:text-lg font-semibold text-white">
+        <h3 className="text-sm md:text-lg font-semibold text-slate-800">
           {mockId ? 'Recent 10 Request Logs for this Mock' : 'All Request Logs'}
         </h3>
         <button
@@ -137,28 +137,28 @@ const RequestHistory = ({ mockId }: RequestHistoryProps) => {
 
       {requests.length === 0 ? (
         <div className="text-center py-8">
-          <p className="text-gray-400">No request logs recorded yet.</p>
+          <p className="text-slate-500">No request logs recorded yet.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {requests.map(request => (
             <div
               key={request._id}
-              className="bg-white/5 rounded-lg border border-white/10 overflow-hidden"
+              className="bg-slate-50 rounded-lg border border-slate-200 overflow-hidden"
             >
               <div className="p-4">
                 <div className="flex justify-between items-start">
                   <div className="flex items-center space-x-3">
                     <span
                       className={`px-2 py-1 rounded text-xs font-medium ${request.method === 'GET'
-                        ? 'bg-green-500/20 text-green-400'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-100'
                         : request.method === 'POST'
-                          ? 'bg-blue-500/20 text-blue-400'
+                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-100'
                           : request.method === 'PUT'
-                            ? 'bg-yellow-500/20 text-yellow-400'
+                            ? 'bg-amber-50 text-amber-700 border border-amber-100'
                             : request.method === 'DELETE'
-                              ? 'bg-red-500/20 text-red-400'
-                              : 'bg-purple-500/20 text-purple-400'
+                              ? 'bg-rose-50 text-rose-700 border border-rose-100'
+                              : 'bg-indigo-500/20 text-indigo-700'
                         }`}
                     >
                       {request.method}
@@ -166,33 +166,33 @@ const RequestHistory = ({ mockId }: RequestHistoryProps) => {
 
                     <span
                       className={`px-2 py-1 rounded text-xs ${request.statusCode >= 200 && request.statusCode < 300
-                        ? 'text-green-400'
+                        ? 'text-emerald-700'
                         : request.statusCode >= 400 && request.statusCode < 500
-                          ? 'text-yellow-400'
-                          : 'text-red-400'
+                          ? 'text-amber-700'
+                          : 'text-rose-700'
                         }`}
                     >
                       {request.statusCode}
                     </span>
 
-                    <span className="text-gray-300 text-xs md:text-sm">{formatTimestamp(request.timestamp)}</span>
+                    <span className="text-slate-600 text-xs md:text-sm">{formatTimestamp(request.timestamp)}</span>
                   </div>
 
                   <button
                     onClick={() =>
                       setExpandedRequest(expandedRequest === request._id ? null : request._id)
                     }
-                    className="px-2 py-1 bg-gray-600/20 text-gray-300 rounded text-xs hover:bg-gray-600/30 transition cursor-pointer"
+                    className="px-2 py-1 bg-slate-100 text-slate-600 rounded text-xs hover:bg-gray-600/30 transition cursor-pointer"
                   >
                     {expandedRequest === request._id ? 'Hide' : 'Details'}
                   </button>
                 </div>
 
                 {expandedRequest === request._id && (
-                  <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
+                  <div className="mt-4 space-y-4 border-t border-slate-200 pt-4">
                     <div>
-                      <h4 className="text-sm font-medium text-white mb-2">Headers</h4>
-                      <pre className="bg-black/30 p-3 rounded text-xs text-gray-300 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-white/10">
+                      <h4 className="text-sm font-medium text-slate-800 mb-2">Headers</h4>
+                      <pre className="bg-slate-100 p-3 rounded text-xs text-slate-800 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-slate-200">
                         {JSON.stringify(
                           Object.fromEntries(
                             Object.entries(request.headers || {}).filter(([key]) =>
@@ -209,8 +209,8 @@ const RequestHistory = ({ mockId }: RequestHistoryProps) => {
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-medium text-white mb-2">Request Body</h4>
-                      <pre className="bg-black/30 p-3 rounded text-xs text-gray-300 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-white/10">
+                      <h4 className="text-sm font-medium text-slate-800 mb-2">Request Body</h4>
+                      <pre className="bg-slate-100 p-3 rounded text-xs text-slate-800 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-slate-200">
                         {JSON.stringify(request.requestBody, null, 2)}
                       </pre>
 
@@ -218,8 +218,8 @@ const RequestHistory = ({ mockId }: RequestHistoryProps) => {
                     </div>
 
                     <div>
-                      <h4 className="text-sm font-medium text-white mb-2">Response Body</h4>
-                      <pre className="bg-black/30 p-3 rounded text-xs text-gray-300 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-white/10">
+                      <h4 className="text-sm font-medium text-slate-800 mb-2">Response Body</h4>
+                      <pre className="bg-slate-100 p-3 rounded text-xs text-slate-800 overflow-auto whitespace-pre-wrap break-all max-w-full max-h-48 border border-slate-200">
                         {JSON.stringify(request.responseBody, null, 2)}
                       </pre>
 
