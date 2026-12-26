@@ -116,8 +116,14 @@ async function handleDelete(mock, req, res) {
   return res.json(deleted);
 }
 
+async function handleFailure(mock, req, res, body) {
+  await track(mock, req, res, body, mock.failStatus, Date.now());
+  return res.status(mock.failStatus).json(body);
+}
+
 module.exports = {
   initializeData,
+  handleFailure,
   handleGet,
   handlePost,
   handlePut,

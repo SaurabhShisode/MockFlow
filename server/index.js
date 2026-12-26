@@ -17,17 +17,45 @@ connectDB();
 app.use(cors());
 app.use(express.json());
 
-let activeRoutes = new Map();
+// Mock id -> the version of that mock that should be answering right now.
+// Express can't unregister a handler, so each handler checks itself against this.
+const activeRoutes = new Map();
+
+// Throws when Express can't route the path, before anything is saved.
+function assertRoutable(path) {
+  if (typeof path !== 'string' || !path.startsWith('/')) throw new Error('Path must start with /');
+  express.Router().get(path, () => {});
+}
+
+function readFailure({ failRate, failStatus }) {
+  const fields = {};
+  if (failRate !== undefined) {
+    fields.failRate = Number(failRate);
+    if (!(fields.failRate >= 0 && fields.failRate <= 100)) throw new Error('failRate must be between 0 and 100');
+  }
+  if (failStatus !== undefined) {
+    fields.failStatus = Number(failStatus);
+    if (!Number.isInteger(fields.failStatus) || fields.failStatus < 400 || fields.failStatus > 599) {
+      throw new Error('failStatus must be between 400 and 599');
+    }
+  }
+  return fields;
+}
+
+const shouldFail = mock => Math.random() * 100 < (mock.failRate || 0);
+const failureBody = mock => ({ error: 'Simulated failure', status: mock.failStatus });
 
 async function loadExistingMocks() {
   try {
     const mocks = await Mock.find({});
     mocks.forEach(mock => {
-      const routeKey = `${mock.method}:${mock.path}`;
-      activeRoutes.set(routeKey, mock);
-      registerMockRoute(mock);
+      try {
+        registerMockRoute(mock);
+      } catch (error) {
+        console.error(`Skipped mock ${mock._id}, its path can't be routed: ${mock.path}`);
+      }
     });
-    console.log(`Loaded ${mocks.length} existing mocks from database`);
+    console.log(`Loaded ${activeRoutes.size} of ${mocks.length} existing mocks from database`);
 
 
     const dynamicMocks = mocks.filter(mock => mock.isDynamic);
@@ -91,22 +119,32 @@ async function logRequest(mock, req, res, responseBody, statusCode, responseTime
 
 function registerMockRoute(mock) {
   const method = mock.method.toLowerCase();
+  const id = String(mock._id);
+
+  // Steps aside once the mock has been edited (a newer handler exists) or deleted.
+  const whileActive = handler => (req, res, next) =>
+    activeRoutes.get(id) === mock ? handler(req, res) : next();
 
   if (mock.isDynamic) {
     const base = mock.path;
+    const crud = handler => whileActive((req, res) =>
+      shouldFail(mock)
+        ? dynamicHandler.handleFailure(mock, req, res, failureBody(mock))
+        : handler(mock, req, res));
 
-    app.get(base, (req, res) => dynamicHandler.handleGet(mock, req, res));
-    app.post(base, (req, res) => dynamicHandler.handlePost(mock, req, res));
+    app.get(base, crud(dynamicHandler.handleGet));
+    app.post(base, crud(dynamicHandler.handlePost));
 
-    app.get(base + '/:id', (req, res) => dynamicHandler.handleGet(mock, req, res));
-    app.put(base + '/:id', (req, res) => dynamicHandler.handlePut(mock, req, res));
-    app.patch(base + '/:id', (req, res) => dynamicHandler.handlePatch(mock, req, res));
-    app.delete(base + '/:id', (req, res) => dynamicHandler.handleDelete(mock, req, res));
+    app.get(base + '/:id', crud(dynamicHandler.handleGet));
+    app.put(base + '/:id', crud(dynamicHandler.handlePut));
+    app.patch(base + '/:id', crud(dynamicHandler.handlePatch));
+    app.delete(base + '/:id', crud(dynamicHandler.handleDelete));
 
+    activeRoutes.set(id, mock);
     return;
   }
 
-  app[method](mock.path, async (req, res) => {
+  app[method](mock.path, whileActive(async (req, res) => {
     const start = Date.now();
     let responseBody;
     let statusCode;
@@ -121,8 +159,9 @@ function registerMockRoute(mock) {
         await new Promise(r => setTimeout(r, mock.delay));
       }
 
-      responseBody = mock.response;
-      statusCode = mock.status;
+      const failed = shouldFail(mock);
+      responseBody = failed ? failureBody(mock) : mock.response;
+      statusCode = failed ? mock.failStatus : mock.status;
       res.status(statusCode).json(responseBody);
     } catch (err) {
       responseBody = { error: 'Internal server error' };
@@ -132,7 +171,8 @@ function registerMockRoute(mock) {
       const time = Date.now() - start;
       logRequest(mock, req, res, responseBody, statusCode, time);
     }
-  });
+  }));
+  activeRoutes.set(id, mock);
 }
 
 
@@ -144,8 +184,15 @@ app.post('/start-mock', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
+    let failure;
+    try {
+      assertRoutable(path);
+      failure = readFailure(req.body);
+    } catch (error) {
+      return res.status(400).json({ error: `Can't create this mock: ${error.message}` });
+    }
+
     const userId = req.user.uid;
-    const routeKey = `${method}:${path}:${userId}`;
 
     const existingMock = await Mock.findOne({ path, method, userId });
     if (existingMock) {
@@ -162,6 +209,7 @@ app.post('/start-mock', authMiddleware, async (req, res) => {
       response: typeof response === 'string' ? JSON.parse(response) : response,
       delay: Number(delay) || 0,
       isDynamic: !!isDynamic,
+      ...failure,
       userId
     });
 
@@ -174,7 +222,6 @@ app.post('/start-mock', authMiddleware, async (req, res) => {
       }
     }
 
-    activeRoutes.set(routeKey, newMock);
     registerMockRoute(newMock);
 
     res.status(200).json({
@@ -235,8 +282,7 @@ app.delete('/mocks/:id', authMiddleware, async (req, res) => {
 
     await RequestLog.deleteMany({ mockId: req.params.id, userId });
 
-    const routeKey = `${mock.method}:${mock.path}:${userId}`;
-    activeRoutes.delete(routeKey);
+    activeRoutes.delete(String(mock._id));
 
     res.json({ message: 'Mock deleted successfully' });
   } catch (error) {
@@ -256,9 +302,15 @@ app.put('/mocks/:id', authMiddleware, async (req, res) => {
       return res.status(404).json({ error: 'Mock not found for this user' });
     }
 
-    const oldRouteKey = `${mock.method}:${mock.path}:${userId}`;
-    activeRoutes.delete(oldRouteKey);
+    let failure;
+    try {
+      if (path) assertRoutable(path);
+      failure = readFailure(req.body);
+    } catch (error) {
+      return res.status(400).json({ error: `Can't update this mock: ${error.message}` });
+    }
 
+    Object.assign(mock, failure);
     mock.path = path || mock.path;
     mock.method = method ? method.toUpperCase() : mock.method;
     mock.status = status ? Number(status) : mock.status;
@@ -269,8 +321,6 @@ app.put('/mocks/:id', authMiddleware, async (req, res) => {
 
     await mock.save();
 
-    const newRouteKey = `${mock.method}:${mock.path}:${userId}`;
-    activeRoutes.set(newRouteKey, mock);
     registerMockRoute(mock);
 
     if (mock.isDynamic) {
@@ -375,6 +425,7 @@ app.get("/logs/paginated", authMiddleware, async (req, res) => {
         responseBody: log.responseBody,
         headers: log.headers
       })),
+      totalLogs,
       totalPages: Math.ceil(totalLogs / limit)
     });
   } catch (error) {
@@ -388,7 +439,11 @@ app.delete("/user/delete", authMiddleware, async (req, res) => {
 
 
     await Mock.deleteMany({ userId: uid });
+    for (const [id, mock] of activeRoutes) {
+      if (mock.userId === uid) activeRoutes.delete(id);
+    }
 
+    await Collection.deleteMany({ userId: uid });
 
     await RequestLog.deleteMany({ userId: uid });
 
@@ -408,6 +463,8 @@ app.get('/', (req, res) => {
   res.json({
     message: 'MockFlow Backend is running!',
     activeMocks: activeRoutes.size,
+    // The client reads this to know which options it can offer.
+    features: ['flaky'],
     endpoints: {
       'POST /start-mock': 'Create a new mock endpoint',
       'GET /mocks': 'Get all mocks',

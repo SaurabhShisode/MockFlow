@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 
 interface Field {
@@ -10,7 +10,7 @@ interface Field {
 
 interface SchemaBuilderProps {
     onJsonChange: (json: string) => void;
-    initialJson?: string;
+    initialJson: string;
 }
 
 let fieldCounter = 0;
@@ -61,11 +61,12 @@ const buildJson = (fields: Field[]): string => {
     return JSON.stringify(obj, null, 2);
 };
 
-const parseJsonToFields = (json: string): Field[] => {
+/** Null when the JSON isn't a single object, which is all this builder can edit. */
+const parseJsonToFields = (json: string): Field[] | null => {
     try {
         const parsed = JSON.parse(json);
-        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return [createField()];
-        return Object.entries(parsed).map(([key, val]) => {
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+        const fields = Object.entries(parsed).map(([key, val]) => {
             const field = createField();
             field.name = key;
             if (val === null) {
@@ -89,108 +90,64 @@ const parseJsonToFields = (json: string): Field[] => {
             }
             return field;
         });
+        return fields.length ? fields : [createField()];
     } catch {
-        return [createField()];
+        return null;
     }
 };
 
 const SchemaBuilder = ({ onJsonChange, initialJson }: SchemaBuilderProps) => {
-    const [fields, setFields] = useState<Field[]>(() =>
-        initialJson ? parseJsonToFields(initialJson) : [createField()]
-    );
+    const [fields, setFields] = useState(() => parseJsonToFields(initialJson));
 
-    useEffect(() => {
-        const json = buildJson(fields);
-        onJsonChange(json);
-    }, [fields]);
-
-    const updateField = (id: string, updates: Partial<Field>) => {
-        setFields(prev => prev.map(f => f.id === id ? { ...f, ...updates } : f));
+    const change = (next: Field[]) => {
+        setFields(next);
+        onJsonChange(buildJson(next));
     };
 
-    const removeField = (id: string) => {
-        setFields(prev => prev.length <= 1 ? prev : prev.filter(f => f.id !== id));
-    };
+    if (!fields) {
+        return (
+            <div className="rounded-[4px] border-2 border-dashed border-line px-5 py-10 text-center">
+                <p className="font-semibold">The builder edits one JSON object at a time</p>
+                <p className="mx-auto mt-1 max-w-[46ch] text-ink-2">Your response is a list, a plain value, or not valid yet. Keep editing it as JSON, or replace it with a new object.</p>
+                <button type="button" className="btn btn-line mt-4" onClick={() => change([createField()])}>Replace with a new object</button>
+            </div>
+        );
+    }
 
-    const addField = () => {
-        setFields(prev => [...prev, createField()]);
-    };
+    const update = (id: string, updates: Partial<Field>) => change(fields.map(f => (f.id === id ? { ...f, ...updates } : f)));
+    const small = 'field h-10 min-w-0 px-2.5 text-sm';
 
     return (
-        <div className="space-y-2">
-            <div className="grid grid-cols-[1fr_120px_1fr_32px] gap-2 px-1 mb-1">
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Field Name</span>
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Type</span>
-                <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Value</span>
-                <span />
+        <div>
+            <div className="mb-1.5 hidden grid-cols-[1fr_9rem_1fr_2.25rem] gap-2 text-sm text-muted sm:grid" aria-hidden="true">
+                <span>Field</span><span>Type</span><span>Value</span><span />
             </div>
-
-            {fields.map(field => (
-                <div key={field.id} className="grid grid-cols-[1fr_120px_1fr_32px] gap-2 items-start animate-fadeIn">
-                    <input
-                        type="text"
-                        value={field.name}
-                        onChange={e => updateField(field.id, { name: e.target.value })}
-                        placeholder="key"
-                        className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono"
-                    />
-
-                    <select
-                        value={field.type}
-                        onChange={e => updateField(field.id, { type: e.target.value as Field['type'], value: '' })}
-                        className="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 outline-none focus:border-indigo-500 transition cursor-pointer"
-                    >
-                        {TYPE_OPTIONS.map(t => (
-                            <option key={t.value} value={t.value}>{t.label}</option>
-                        ))}
-                    </select>
-
-                    {field.type === 'boolean' ? (
-                        <select
-                            value={field.value || 'false'}
-                            onChange={e => updateField(field.id, { value: e.target.value })}
-                            className="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 outline-none focus:border-indigo-500 transition cursor-pointer"
-                        >
-                            <option value="true">true</option>
-                            <option value="false">false</option>
+            <div className="space-y-4 sm:space-y-2">
+                {fields.map(field => (
+                    <div key={field.id} className="grid grid-cols-[1fr_1fr_2.25rem] items-start gap-2 sm:grid-cols-[1fr_9rem_1fr_2.25rem]">
+                        <input className={`${small} font-mono`} aria-label="Field name" value={field.name} placeholder="name" onChange={e => update(field.id, { name: e.target.value })} />
+                        <select className={small} aria-label="Type" value={field.type} onChange={e => update(field.id, { type: e.target.value as Field['type'], value: '' })}>
+                            {TYPE_OPTIONS.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
                         </select>
-                    ) : field.type === 'null' ? (
-                        <div className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-500 italic">null</div>
-                    ) : field.type === 'array' || field.type === 'object' ? (
-                        <textarea
-                            value={field.value}
-                            onChange={e => updateField(field.id, { value: e.target.value })}
-                            placeholder={field.type === 'array' ? '["item1", "item2"]' : '{"nested": "value"}'}
-                            rows={2}
-                            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono resize-y"
-                        />
-                    ) : (
-                        <input
-                            type={field.type === 'number' ? 'number' : 'text'}
-                            value={field.value}
-                            onChange={e => updateField(field.id, { value: e.target.value })}
-                            placeholder={field.type === 'number' ? '0' : 'value'}
-                            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 transition font-mono"
-                        />
-                    )}
-
-                    <button
-                        onClick={() => removeField(field.id)}
-                        className="p-2 rounded-lg bg-slate-50 text-slate-500 hover:text-rose-700 hover:bg-red-500/10 transition cursor-pointer"
-                        title="Remove field"
-                    >
-                        <Trash2 size={14} />
-                    </button>
-                </div>
-            ))}
-
-            <button
-                onClick={addField}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-dashed border-white/15 text-xs text-slate-500 hover:text-slate-800 hover:border-white/25 transition cursor-pointer w-fit"
-            >
-                <Plus size={14} />
-                Add Field
-            </button>
+                        <div className="order-last col-span-2 sm:order-none sm:col-span-1">
+                            {field.type === 'boolean' ? (
+                                <select className={small} aria-label="Value" value={field.value || 'false'} onChange={e => update(field.id, { value: e.target.value })}>
+                                    <option value="true">true</option>
+                                    <option value="false">false</option>
+                                </select>
+                            ) : field.type === 'null' ? (
+                                <span className="flex h-10 items-center px-2.5 font-mono text-sm text-muted">null</span>
+                            ) : field.type === 'array' || field.type === 'object' ? (
+                                <textarea className="field px-2.5 font-mono text-sm" aria-label="Value" rows={2} value={field.value} placeholder={field.type === 'array' ? '["one", "two"]' : '{"nested": "value"}'} onChange={e => update(field.id, { value: e.target.value })} />
+                            ) : (
+                                <input className={`${small} font-mono`} aria-label="Value" type={field.type === 'number' ? 'number' : 'text'} step="any" value={field.value} placeholder={field.type === 'number' ? '0' : 'value'} onChange={e => update(field.id, { value: e.target.value })} />
+                            )}
+                        </div>
+                        <button type="button" className="btn-icon" disabled={fields.length === 1} aria-label={`Remove ${field.name || 'field'}`} onClick={() => change(fields.filter(f => f.id !== field.id))}><Trash2 size={16} /></button>
+                    </div>
+                ))}
+            </div>
+            <button type="button" className="btn btn-quiet mt-3" onClick={() => change([...fields, createField()])}><Plus size={16} aria-hidden="true" /> Add field</button>
         </div>
     );
 };

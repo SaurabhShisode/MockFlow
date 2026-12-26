@@ -1,226 +1,111 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import {
-    Search,
-    Home,
-    PlusCircle,
-    List,
-    ScrollText,
-    Settings,
-    Pencil,
-    ArrowRight,
-    Command,
-    BarChart3
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { ArrowRight, Search } from 'lucide-react';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { editHref, hrefFor } from '../lib/useRoute';
+import { MethodBadge } from './ui/badges';
 
-interface Mock {
-    _id: string;
-    path: string;
-    method: string;
-    status: number;
-    response: any;
-    delay: number;
-    isDynamic?: boolean;
+interface Item {
+  id: string;
+  group: string;
+  label: string;
+  href: string;
+  method?: string;
 }
 
-interface CommandPaletteProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onNavigate: (page: string) => void;
-    onEditMock?: (mock: Mock) => void;
-    mocks: Mock[];
-}
+const PLACES: Item[] = [
+  { id: 'new', group: 'Go to', label: 'New endpoint', href: hrefFor('create') },
+  { id: 'home', group: 'Go to', label: 'Overview', href: hrefFor('home') },
+  { id: 'mocks', group: 'Go to', label: 'Endpoints', href: hrefFor('mocks') },
+  { id: 'logs', group: 'Go to', label: 'Request logs', href: hrefFor('logs') },
+  { id: 'analytics', group: 'Go to', label: 'Analytics', href: hrefFor('analytics') },
+  { id: 'settings', group: 'Go to', label: 'Settings', href: hrefFor('settings') },
+  { id: 'welcome', group: 'Go to', label: 'Landing page', href: '#/welcome' },
+];
 
-interface PaletteItem {
-    id: string;
-    label: string;
-    category: 'Pages' | 'Actions' | 'Mocks';
-    icon: React.ReactNode;
-    action: () => void;
-    subtitle?: string;
-    badge?: string;
-}
+const CommandPalette = ({ onClose, go }: { onClose: () => void; go: (href: string) => void }) => {
+  const { mocks } = useWorkspace();
+  const [query, setQuery] = useState('');
+  const [index, setIndex] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
-const methodBadgeColor = (m: string) => {
-    switch (m) {
-        case 'GET': return 'bg-emerald-50 text-emerald-700 border border-emerald-100';
-        case 'POST': return 'bg-indigo-50 text-indigo-700 border border-indigo-100';
-        case 'PUT': return 'bg-amber-50 text-amber-700 border border-amber-100';
-        case 'DELETE': return 'bg-rose-50 text-rose-700 border border-rose-100';
-        default: return 'bg-indigo-500/20 text-indigo-700';
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+
+  const items = useMemo(() => {
+    const all: Item[] = [...PLACES, ...mocks.map(m => ({ id: m._id, group: 'Edit endpoint', label: m.path, href: editHref(m._id), method: m.method }))];
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    return all.filter(item => words.every(w => `${item.method ?? ''} ${item.label}`.toLowerCase().includes(w)));
+  }, [mocks, query]);
+
+  useEffect(() => { setIndex(0); }, [query]);
+  useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [index]);
+
+  const open = (item?: Item) => {
+    if (!item) return;
+    go(item.href);
+    onClose();
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      setIndex(i => Math.min(items.length - 1, Math.max(0, i + (e.key === 'ArrowDown' ? 1 : -1))));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      open(items[index]);
     }
-};
+  };
 
-const CommandPalette = ({ isOpen, onClose, onNavigate, onEditMock, mocks }: CommandPaletteProps) => {
-    const [query, setQuery] = useState('');
-    const [selectedIndex, setSelectedIndex] = useState(0);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const listRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        if (isOpen) {
-            setQuery('');
-            setSelectedIndex(0);
-            setTimeout(() => inputRef.current?.focus(), 50);
-        }
-    }, [isOpen]);
-
-    const allItems: PaletteItem[] = useMemo(() => {
-        const pages: PaletteItem[] = [
-            { id: 'page-home', label: 'Overview', category: 'Pages', icon: <Home className="w-4 h-4" />, action: () => { onNavigate('home'); onClose(); } },
-            { id: 'page-mocks', label: 'Endpoints', category: 'Pages', icon: <List className="w-4 h-4" />, action: () => { onNavigate('mocks'); onClose(); } },
-            { id: 'page-logs', label: 'Request Logs', category: 'Pages', icon: <ScrollText className="w-4 h-4" />, action: () => { onNavigate('logs'); onClose(); } },
-            { id: 'page-analytics', label: 'Analytics', category: 'Pages', icon: <BarChart3 className="w-4 h-4" />, action: () => { onNavigate('analytics'); onClose(); } },
-            { id: 'page-settings', label: 'Settings', category: 'Pages', icon: <Settings className="w-4 h-4" />, action: () => { onNavigate('settings'); onClose(); } },
-        ];
-
-        const actions: PaletteItem[] = [
-            { id: 'action-new', label: 'New endpoint', category: 'Actions', icon: <PlusCircle className="w-4 h-4 text-indigo-700" />, subtitle: 'Create a new mock API route', action: () => { onNavigate('create'); onClose(); } },
-        ];
-
-        const mockItems: PaletteItem[] = mocks.map(mock => ({
-            id: `mock-${mock._id}`,
-            label: mock.path,
-            category: 'Mocks' as const,
-            icon: <Pencil className="w-4 h-4" />,
-            badge: mock.method,
-            subtitle: `Status ${mock.status} • ${mock.isDynamic ? 'Dynamic' : 'Static'}`,
-            action: () => {
-                if (onEditMock) onEditMock(mock);
-                onClose();
-            }
-        }));
-
-        return [...pages, ...actions, ...mockItems];
-    }, [mocks, onNavigate, onEditMock, onClose]);
-
-    const filtered = useMemo(() => {
-        if (!query.trim()) return allItems;
-        const q = query.toLowerCase();
-        return allItems.filter(item =>
-            item.label.toLowerCase().includes(q) ||
-            item.subtitle?.toLowerCase().includes(q) ||
-            item.badge?.toLowerCase().includes(q) ||
-            item.category.toLowerCase().includes(q)
-        );
-    }, [allItems, query]);
-
-    useEffect(() => {
-        setSelectedIndex(0);
-    }, [query]);
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setSelectedIndex(prev => Math.min(prev + 1, filtered.length - 1));
-        } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setSelectedIndex(prev => Math.max(prev - 1, 0));
-        } else if (e.key === 'Enter' && filtered[selectedIndex]) {
-            e.preventDefault();
-            filtered[selectedIndex].action();
-        } else if (e.key === 'Escape') {
-            onClose();
-        }
-    };
-
-    useEffect(() => {
-        if (listRef.current) {
-            const selected = listRef.current.querySelector('[data-selected="true"]');
-            selected?.scrollIntoView({ block: 'nearest' });
-        }
-    }, [selectedIndex]);
-
-    if (!isOpen) return null;
-
-    const grouped = filtered.reduce<Record<string, PaletteItem[]>>((acc, item) => {
-        if (!acc[item.category]) acc[item.category] = [];
-        acc[item.category].push(item);
-        return acc;
-    }, {});
-
-    let flatIndex = -1;
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/25 px-4 pt-[12vh] backdrop-blur-[2px]" onClick={onClose}>
-
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Search"
+      onCancel={e => { e.preventDefault(); onClose(); }}
+      onMouseDown={e => { if (e.target === dialog.current) onClose(); }}
+      className="mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-xl rounded-[6px] bg-panel p-0 text-ink shadow-2xl backdrop:bg-[#0c1014]/60"
+    >
+      <div className="flex items-center gap-3 border-b border-line px-4">
+        <Search size={18} className="text-muted" aria-hidden="true" />
+        <input
+          autoFocus
+          className="h-14 flex-1 bg-transparent text-lg outline-none placeholder:text-muted"
+          placeholder="Find a page or endpoint"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="palette-list"
+          aria-activedescendant={items[index] && `palette-${items[index].id}`}
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+        <kbd className="kbd">Esc</kbd>
+      </div>
+      <div ref={list} id="palette-list" role="listbox" aria-label="Results" className="max-h-[52vh] overflow-y-auto p-2">
+        {!items.length && <p className="px-3 py-8 text-center text-ink-2">Nothing matches “{query}”.</p>}
+        {items.map((item, i) => (
+          <div key={item.id}>
+            {item.group !== items[i - 1]?.group && <p className="px-3 pt-3 pb-1 text-sm text-muted" role="presentation">{item.group}</p>}
             <div
-                className="relative w-full max-w-xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15 animate-paletteIn"
-                onClick={e => e.stopPropagation()}
+              id={`palette-${item.id}`}
+              role="option"
+              aria-selected={i === index}
+              onClick={() => open(item)}
+              onPointerMove={() => setIndex(i)}
+              className={`flex cursor-pointer items-center gap-3 rounded-[4px] px-3 py-2.5 ${i === index ? 'bg-sign text-coal' : ''}`}
             >
-                <div className="flex items-center gap-3 border-b border-slate-100 px-4 py-3.5">
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-indigo-50 text-indigo-700"><Search className="h-4 w-4" /></div>
-                    <input
-                        ref={inputRef}
-                        type="text"
-                        value={query}
-                        onChange={e => setQuery(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Search mocks, pages, actions..."
-                        className="flex-1 bg-transparent text-slate-800 text-sm outline-none placeholder:text-slate-500"
-                    />
-                    <kbd className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-50 border border-slate-200 text-[10px] text-slate-500 font-mono">
-                        ESC
-                    </kbd>
-                </div>
-
-                <div ref={listRef} className="max-h-[55vh] overflow-y-auto p-2.5">
-                    {filtered.length === 0 ? (
-                        <div className="text-center py-8 text-slate-500 text-sm">
-                            No results for "{query}"
-                        </div>
-                    ) : (
-                        Object.entries(grouped).map(([category, items]) => (
-                            <div key={category} className="mb-3">
-                                <div className="px-2 py-2 text-[10px] font-semibold uppercase tracking-[.12em] text-slate-400">
-                                    {category}
-                                </div>
-                                {items.map(item => {
-                                    flatIndex++;
-                                    const isSelected = flatIndex === selectedIndex;
-                                    const currentIndex = flatIndex;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            data-selected={isSelected}
-                                            onClick={item.action}
-                                            onMouseEnter={() => setSelectedIndex(currentIndex)}
-                                            className={`w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-left transition-colors cursor-pointer ${isSelected ? 'bg-indigo-50 text-indigo-900 ring-1 ring-inset ring-indigo-100' : 'text-slate-600 hover:bg-slate-50'
-                                                }`}
-                                        >
-                                            <span className={`shrink-0 ${isSelected ? 'text-indigo-700' : 'text-slate-500'}`}>{item.icon}</span>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-2">
-                                                    {item.badge && (
-                                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${methodBadgeColor(item.badge)}`}>
-                                                            {item.badge}
-                                                        </span>
-                                                    )}
-                                                    <span className="text-sm truncate">{item.label}</span>
-                                                </div>
-                                                {item.subtitle && (
-                                                    <span className="text-[11px] text-slate-500 truncate block">{item.subtitle}</span>
-                                                )}
-                                            </div>
-                                            <ArrowRight className={`w-3.5 h-3.5 shrink-0 transition-opacity ${isSelected ? 'opacity-100 text-indigo-700' : 'opacity-0'}`} />
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        ))
-                    )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2.5 text-[10px] text-slate-500">
-                    <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">↑↓</kbd> navigate</span>
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">↵</kbd> select</span>
-                        <span className="flex items-center gap-1"><kbd className="px-1 py-0.5 rounded bg-slate-50 border border-slate-200 font-mono">esc</kbd> close</span>
-                    </div>
-                    <span className="flex items-center gap-1"><Command className="w-3 h-3" />K to open</span>
-                </div>
+              {item.method && <MethodBadge method={item.method} />}
+              <span className={`min-w-0 flex-1 truncate ${item.method ? 'font-mono text-sm' : 'font-medium'}`}>{item.label}</span>
+              {i === index && <ArrowRight size={17} aria-hidden="true" />}
             </div>
-        </div>
-    );
+          </div>
+        ))}
+      </div>
+    </dialog>
+  );
 };
 
 export default CommandPalette;

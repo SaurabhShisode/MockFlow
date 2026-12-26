@@ -26,6 +26,19 @@ const mockSchema = new mongoose.Schema({
     default: 0,
     min: 0
   },
+  // Percentage of requests that answer with failStatus instead of the response.
+  failRate: {
+    type: Number,
+    default: 0,
+    min: 0,
+    max: 100
+  },
+  failStatus: {
+    type: Number,
+    default: 503,
+    min: 400,
+    max: 599
+  },
   createdAt: {
     type: Date,
     default: Date.now

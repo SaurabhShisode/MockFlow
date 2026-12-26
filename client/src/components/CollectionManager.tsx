@@ -1,257 +1,110 @@
-import { useState, useEffect, useRef } from 'react';
-import { toast } from 'react-toastify';
+import { useState, type FormEvent } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Plus, X, Pencil, Trash2, Check, FolderOpen } from 'lucide-react';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { api, errorText } from '../lib/api';
+import { notify } from '../lib/prefs';
+import type { Collection } from '../lib/types';
+import ConfirmModal from './ConfirmModal';
 
-interface Collection {
-    _id: string;
-    name: string;
-    description: string;
-    color: string;
-    createdAt: string;
-}
-
-const PRESET_COLORS = [
-    '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
-    '#f59e0b', '#22c55e', '#06b6d4', '#3b82f6',
-];
+const COLORS = [
+  ['#2f6fd6', 'Blue'], ['#1f9159', 'Green'], ['#d23a29', 'Red'], ['#e08a00', 'Orange'],
+  ['#8250c4', 'Purple'], ['#0f8f9c', 'Teal'], ['#c2417f', 'Pink'], ['#6b7680', 'Grey'],
+] as const;
 
 interface CollectionManagerProps {
-    activeCollection: string | null;
-    onSelectCollection: (id: string | null) => void;
+  active: string | null;
+  onSelect: (id: string | null) => void;
 }
 
-const CollectionManager = ({ activeCollection, onSelectCollection }: CollectionManagerProps) => {
-    const [collections, setCollections] = useState<Collection[]>([]);
-    const [isCreating, setIsCreating] = useState(false);
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [inputName, setInputName] = useState('');
-    const [inputColor, setInputColor] = useState('#6366f1');
-    const [showColorPicker, setShowColorPicker] = useState<string | null>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const { token } = useAuth();
+const CollectionManager = ({ active, onSelect }: CollectionManagerProps) => {
+  const { token } = useAuth();
+  const { collections, mocks, refresh } = useWorkspace();
+  const [form, setForm] = useState<{ id: string | null; name: string; color: string } | null>(null);
+  const [removing, setRemoving] = useState<Collection | null>(null);
+  const [saving, setSaving] = useState(false);
+  const current = collections.find(c => c._id === active);
 
-    const fetchCollections = async () => {
-        if (!token) return;
-        try {
-            const res = await fetch('https://mockflow-backend.onrender.com/collections', {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                const data = await res.json();
-                setCollections(data);
-            }
-        } catch {
-            // silent fail
-        }
-    };
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form?.name.trim()) return;
+    setSaving(true);
+    try {
+      const body = { name: form.name.trim(), color: form.color };
+      if (form.id) await api(`/collections/${form.id}`, token, { method: 'PUT', body });
+      else await api('/collections', token, { method: 'POST', body });
+      setForm(null);
+      await refresh();
+    } catch (err) {
+      notify.error(errorText(err));
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    useEffect(() => {
-        fetchCollections();
-    }, [token]);
+  const remove = async (collection: Collection) => {
+    try {
+      await api(`/collections/${collection._id}`, token, { method: 'DELETE' });
+      onSelect(null);
+      await refresh();
+      notify.success('Collection deleted');
+    } catch (err) {
+      notify.error(errorText(err));
+    }
+    setRemoving(null);
+  };
 
-    useEffect(() => {
-        if ((isCreating || editingId) && inputRef.current) {
-            inputRef.current.focus();
-        }
-    }, [isCreating, editingId]);
+  const chip = (on: boolean) => `flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium ${on ? 'bg-ink text-ground' : 'text-ink-2 hover:bg-well'}`;
 
-    const createCollection = async () => {
-        if (!inputName.trim() || !token) return;
-        try {
-            const res = await fetch('https://mockflow-backend.onrender.com/collections', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ name: inputName.trim(), color: inputColor })
-            });
-            if (res.ok) {
-                setInputName('');
-                setInputColor('#6366f1');
-                setIsCreating(false);
-                fetchCollections();
-            } else {
-                const data = await res.json();
-                toast.error(data.error || 'Failed to create');
-            }
-        } catch {
-            toast.error('Network error');
-        }
-    };
+  return (
+    <div className="mb-5">
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Collections">
+        <button type="button" aria-pressed={!active} onClick={() => onSelect(null)} className={chip(!active)}>All endpoints</button>
+        {collections.map(c => (
+          <button key={c._id} type="button" aria-pressed={active === c._id} onClick={() => onSelect(active === c._id ? null : c._id)} className={chip(active === c._id)}>
+            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: c.color }} aria-hidden="true" />
+            {c.name}
+            <span className="tabular-nums opacity-70">{mocks.filter(m => m.collectionId === c._id).length}</span>
+          </button>
+        ))}
+        {current && !form && (
+          <>
+            <button type="button" className="btn-icon" aria-label={`Edit ${current.name}`} title="Edit collection" onClick={() => setForm({ id: current._id, name: current.name, color: current.color })}><Pencil size={16} /></button>
+            <button type="button" className="btn-icon" aria-label={`Delete ${current.name}`} title="Delete collection" onClick={() => setRemoving(current)}><Trash2 size={16} /></button>
+          </>
+        )}
+        {!form && <button type="button" className={chip(false)} onClick={() => setForm({ id: null, name: '', color: COLORS[0][0] })}><Plus size={16} aria-hidden="true" /> New collection</button>}
+      </div>
 
-    const updateCollection = async (id: string) => {
-        if (!inputName.trim() || !token) return;
-        try {
-            const res = await fetch(`https://mockflow-backend.onrender.com/collections/${id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ name: inputName.trim(), color: inputColor })
-            });
-            if (res.ok) {
-                setEditingId(null);
-                setInputName('');
-                fetchCollections();
-            } else {
-                const data = await res.json();
-                toast.error(data.error || 'Failed to update');
-            }
-        } catch {
-            toast.error('Network error');
-        }
-    };
-
-    const deleteCollection = async (id: string) => {
-        if (!token) return;
-        try {
-            const res = await fetch(`https://mockflow-backend.onrender.com/collections/${id}`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.ok) {
-                if (activeCollection === id) onSelectCollection(null);
-                fetchCollections();
-            }
-        } catch {
-            toast.error('Failed to delete');
-        }
-    };
-
-    const startEdit = (c: Collection) => {
-        setEditingId(c._id);
-        setInputName(c.name);
-        setInputColor(c.color);
-        setIsCreating(false);
-    };
-
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            if (editingId) updateCollection(editingId);
-            else createCollection();
-        } else if (e.key === 'Escape') {
-            setIsCreating(false);
-            setEditingId(null);
-            setInputName('');
-        }
-    };
-
-    return (
-        <div className="mb-4">
-            <div className="flex items-center gap-2 mb-2">
-                <FolderOpen className="w-4 h-4 text-indigo-700" />
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Collections</span>
+      {form && (
+        <form onSubmit={save} className="sheet mt-3 flex flex-wrap items-end gap-4 p-4">
+          <div className="min-w-48 flex-1">
+            <label className="label" htmlFor="collection-name">Collection name</label>
+            <input id="collection-name" autoFocus className="field" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} onKeyDown={e => { if (e.key === 'Escape') setForm(null); }} />
+          </div>
+          <fieldset>
+            <legend className="label">Colour</legend>
+            <div className="flex h-11 items-center gap-1.5">
+              {COLORS.map(([hex, name]) => (
+                <button key={hex} type="button" aria-label={name} title={name} aria-pressed={form.color === hex} onClick={() => setForm({ ...form, color: hex })}
+                  className={`h-7 w-7 rounded-full ${form.color === hex ? 'ring-2 ring-ink ring-offset-2 ring-offset-panel' : ''}`} style={{ backgroundColor: hex }} />
+              ))}
             </div>
+          </fieldset>
+          <div className="flex gap-2">
+            <button type="button" className="btn btn-line h-11" onClick={() => setForm(null)}>Cancel</button>
+            <button type="submit" className="btn btn-sign h-11" disabled={saving || !form.name.trim()}>{form.id ? 'Save' : 'Create collection'}</button>
+          </div>
+        </form>
+      )}
 
-            <div className="flex flex-wrap items-center gap-2">
-                {/* All filter */}
-                <button
-                    onClick={() => onSelectCollection(null)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${activeCollection === null
-                            ? 'bg-indigo-600 text-white border-indigo-500'
-                            : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-50'
-                        }`}
-                >
-                    All
-                </button>
-
-                {/* Collection pills */}
-                {collections.map(c => (
-                    <div key={c._id} className="group relative flex items-center">
-                        {editingId === c._id ? (
-                            <div className="flex items-center gap-1.5">
-                                <div
-                                    className="w-3 h-3 rounded-full shrink-0 cursor-pointer relative"
-                                    style={{ backgroundColor: inputColor }}
-                                    onClick={() => setShowColorPicker(showColorPicker === c._id ? null : c._id)}
-                                />
-                                {showColorPicker === c._id && (
-                                    <div className="absolute top-8 left-0 z-10 flex gap-1 bg-white border border-slate-200 p-2 rounded-lg">
-                                        {PRESET_COLORS.map(color => (
-                                            <button
-                                                key={color}
-                                                className="w-5 h-5 rounded-full cursor-pointer ring-2 ring-transparent hover:ring-white/30"
-                                                style={{ backgroundColor: color }}
-                                                onClick={() => { setInputColor(color); setShowColorPicker(null); }}
-                                            />
-                                        ))}
-                                    </div>
-                                )}
-                                <input
-                                    ref={inputRef}
-                                    value={inputName}
-                                    onChange={e => setInputName(e.target.value)}
-                                    onKeyDown={handleKeyDown}
-                                    className="bg-transparent border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-800 outline-none w-24 focus:border-indigo-500"
-                                />
-                                <button onClick={() => updateCollection(c._id)} className="text-emerald-700 hover:text-emerald-800 cursor-pointer"><Check size={14} /></button>
-                                <button onClick={() => { setEditingId(null); setInputName(''); }} className="text-slate-500 hover:text-slate-600 cursor-pointer"><X size={14} /></button>
-                            </div>
-                        ) : (
-                            <button
-                                onClick={() => onSelectCollection(activeCollection === c._id ? null : c._id)}
-                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${activeCollection === c._id
-                                        ? 'text-slate-800 border-slate-200'
-                                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-50'
-                                    }`}
-                                style={activeCollection === c._id ? { backgroundColor: c.color + '33', borderColor: c.color + '66' } : {}}
-                            >
-                                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-                                {c.name}
-                            </button>
-                        )}
-
-                        {/* hover actions */}
-                        {editingId !== c._id && (
-                            <div className="hidden group-hover:flex items-center gap-0.5 ml-1">
-                                <button onClick={() => startEdit(c)} className="text-slate-500 hover:text-slate-800 cursor-pointer p-0.5"><Pencil size={11} /></button>
-                                <button onClick={() => deleteCollection(c._id)} className="text-slate-500 hover:text-rose-700 cursor-pointer p-0.5"><Trash2 size={11} /></button>
-                            </div>
-                        )}
-                    </div>
-                ))}
-
-                {/* Create new */}
-                {isCreating ? (
-                    <div className="flex items-center gap-1.5">
-                        <div
-                            className="w-3 h-3 rounded-full shrink-0 cursor-pointer relative"
-                            style={{ backgroundColor: inputColor }}
-                            onClick={() => setShowColorPicker(showColorPicker === '__new__' ? null : '__new__')}
-                        />
-                        {showColorPicker === '__new__' && (
-                            <div className="absolute top-8 z-10 flex gap-1 bg-white border border-slate-200 p-2 rounded-lg">
-                                {PRESET_COLORS.map(color => (
-                                    <button
-                                        key={color}
-                                        className="w-5 h-5 rounded-full cursor-pointer ring-2 ring-transparent hover:ring-white/30"
-                                        style={{ backgroundColor: color }}
-                                        onClick={() => { setInputColor(color); setShowColorPicker(null); }}
-                                    />
-                                ))}
-                            </div>
-                        )}
-                        <input
-                            ref={inputRef}
-                            value={inputName}
-                            onChange={e => setInputName(e.target.value)}
-                            onKeyDown={handleKeyDown}
-                            placeholder="Collection name..."
-                            className="bg-transparent border border-slate-200 rounded px-2 py-0.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none w-28 focus:border-indigo-500"
-                        />
-                        <button onClick={createCollection} className="text-emerald-700 hover:text-emerald-800 cursor-pointer"><Check size={14} /></button>
-                        <button onClick={() => { setIsCreating(false); setInputName(''); }} className="text-slate-500 hover:text-slate-600 cursor-pointer"><X size={14} /></button>
-                    </div>
-                ) : (
-                    <button
-                        onClick={() => { setIsCreating(true); setEditingId(null); setInputName(''); }}
-                        className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs text-slate-500 border border-dashed border-slate-200 hover:text-slate-800 hover:border-slate-200 transition cursor-pointer"
-                    >
-                        <Plus size={12} />
-                        New
-                    </button>
-                )}
-            </div>
-        </div>
-    );
+      {removing && (
+        <ConfirmModal title={`Delete ${removing.name}?`} confirmLabel="Delete collection" onConfirm={() => remove(removing)} onClose={() => setRemoving(null)}>
+          The endpoints in it stay live. They just won’t be grouped any more.
+        </ConfirmModal>
+      )}
+    </div>
+  );
 };
 
 export default CollectionManager;
-export type { Collection };

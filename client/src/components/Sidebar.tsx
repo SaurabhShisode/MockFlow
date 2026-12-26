@@ -1,36 +1,95 @@
-import { Activity, Boxes, ChevronRight, Command, Home, List, Menu, Plus, Settings, X } from 'lucide-react'
-import { JSX, useState } from 'react'
+import { useEffect, useState } from 'react';
+import { LogOut, Menu, Plus, Search, X } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useWorkspace, type ServerState } from '../context/WorkspaceContext';
+import type { Page } from '../lib/types';
+import { hrefFor } from '../lib/useRoute';
+import { Logo } from './ui/Logo';
+import ThemeToggle from './ui/ThemeToggle';
 
-type Page = 'home' | 'create' | 'mocks' | 'logs' | 'analytics' | 'settings'
-interface SidebarProps { activePage: Page; setActivePage: (page: Page) => void; onOpenPalette?: () => void }
+const STOPS: { page: Page; label: string }[] = [
+  { page: 'home', label: 'Overview' },
+  { page: 'mocks', label: 'Endpoints' },
+  { page: 'logs', label: 'Request logs' },
+  { page: 'analytics', label: 'Analytics' },
+  { page: 'settings', label: 'Settings' },
+];
 
-const menu: { id: Page; label: string; icon: JSX.Element; group: string }[] = [
-  { id: 'home', label: 'Overview', icon: <Home size={17} />, group: 'WORKSPACE' },
-  { id: 'mocks', label: 'Endpoints', icon: <Boxes size={17} />, group: 'WORKSPACE' },
-  { id: 'create', label: 'New endpoint', icon: <Plus size={17} />, group: 'WORKSPACE' },
-  { id: 'logs', label: 'Request logs', icon: <List size={17} />, group: 'OBSERVE' },
-  { id: 'analytics', label: 'Analytics', icon: <Activity size={17} />, group: 'OBSERVE' },
-  { id: 'settings', label: 'Settings', icon: <Settings size={17} />, group: 'PREFERENCES' },
-]
+const SERVER: Record<ServerState, { label: string; dot: string }> = {
+  checking: { label: 'Waking the mock server', dot: 'bg-caution animate-pulse' },
+  up: { label: 'Mock server is up', dot: 'bg-go' },
+  down: { label: 'Mock server isn’t answering', dot: 'bg-stop' },
+};
 
-function Sidebar({ activePage, setActivePage, onOpenPalette }: SidebarProps) {
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const navigate = (page: Page) => { setActivePage(page); setMobileOpen(false) }
-  const content = <>
-    <div className="mb-7 flex items-center gap-2 px-2"><svg className="h-8 w-8 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg><strong className="font-sans text-lg font-semibold text-slate-800">MockFlow</strong></div>
-    <button className="mb-6 mx-0.5 flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500" onClick={onOpenPalette}><span className="flex items-center gap-2"><Command size={14} /> Quick search</span><kbd className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-mono text-[10px] text-slate-400">⌘ K</kbd></button>
-    {['WORKSPACE', 'OBSERVE', 'PREFERENCES'].map(group => <div className="mb-5" key={group}>
-      <div className="mb-2 px-3 text-[9px] font-bold tracking-[1.1px] text-slate-400">{group}</div>
-      {menu.filter(item => item.group === group).map(item => <button key={item.id} onClick={() => navigate(item.id)} className={`flex h-[38px] w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left text-xs transition-colors ${activePage === item.id ? 'bg-[#eef3fb] font-semibold text-[#284a7c]' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`}>
-        {item.icon}<span>{item.label}</span>{activePage === item.id && <ChevronRight size={14} className="ml-auto" />}
-      </button>)}
-    </div>)}
-    <div className="mt-auto border-t border-slate-100 px-2 pt-3"><div className="flex items-center gap-2 py-2 pb-4 text-[11px] text-slate-500"><i className="h-[7px] w-[7px] rounded-full bg-emerald-500 ring-[3px] ring-emerald-50"/>Mock server ready</div><a className="flex justify-between py-2 text-[11px] text-slate-400 no-underline hover:text-blue-700" href="https://github.com/SaurabhShisode" target="_blank" rel="noreferrer">GitHub <span>↗</span></a></div>
-  </>
-  return <>
-    <button className="fixed left-3 top-3 z-30 grid h-9 w-9 place-items-center rounded-md border border-slate-200 bg-white text-slate-600 md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation"><Menu size={20} /></button>
-    <aside className="hidden min-h-screen w-[248px] shrink-0 flex-col border-r border-slate-200 bg-white px-4 py-[26px] text-slate-600 md:flex">{content}</aside>
-    {mobileOpen && <div className="fixed inset-0 z-50 bg-slate-900/40 md:hidden" onClick={() => setMobileOpen(false)}><aside className="relative flex min-h-screen w-[255px] flex-col bg-white px-4 py-[26px] shadow-xl" onClick={e => e.stopPropagation()}><button className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded bg-slate-100 text-slate-600" onClick={() => setMobileOpen(false)}><X size={18} /></button>{content}</aside></div>}
-  </>
+interface SidebarProps {
+  page: Page;
+  editing: boolean;
+  onOpenPalette: () => void;
 }
-export default Sidebar
+
+const Sidebar = ({ page, editing, onOpenPalette }: SidebarProps) => {
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const { server } = useWorkspace();
+  const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
+  // Editing an endpoint belongs to the Endpoints stop. A new one has its own button.
+  const current: Page = editing ? 'mocks' : page;
+
+  useEffect(() => { setOpen(false); }, [page, editing]);
+
+  return (
+    <>
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-panel px-4 py-2.5 md:hidden">
+        <a href={hrefFor('home')} className="text-ink"><Logo /></a>
+        <button type="button" className="btn-icon" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-controls="sidebar" aria-label={open ? 'Close menu' : 'Open menu'}>
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </div>
+
+      <aside
+        id="sidebar"
+        className={`${open ? 'flex' : 'hidden'} fixed inset-x-0 top-[57px] bottom-0 z-20 flex-col overflow-y-auto border-line bg-panel px-4 py-5 md:sticky md:top-0 md:flex md:h-dvh md:border-r md:py-7`}
+      >
+        <a href={hrefFor('home')} className="mb-7 hidden px-1 text-ink md:block"><Logo /></a>
+
+        <a href={hrefFor('create')} className="btn btn-sign h-11"><Plus size={18} aria-hidden="true" /> New endpoint</a>
+        <button type="button" onClick={() => { setOpen(false); onOpenPalette(); }} className="btn btn-line mt-2 h-11 justify-between px-3 font-normal text-muted">
+          <span className="flex items-center gap-2"><Search size={16} aria-hidden="true" /> Search</span>
+          <kbd className="kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+
+        {/* The menu is a stretch of track. The stop you are at is lit. */}
+        <nav aria-label="Workspace" className="relative mt-7">
+          <span className="absolute top-5 bottom-5 left-[14px] w-[6px] bg-ink" aria-hidden="true" />
+          <ul>
+            {STOPS.map(stop => {
+              const on = stop.page === current;
+              return (
+                <li key={stop.page}>
+                  <a href={hrefFor(stop.page)} aria-current={on ? 'page' : undefined} className={`group relative flex h-11 items-center gap-3.5 rounded-[4px] pr-3 pl-1.5 ${on ? 'font-semibold text-ink' : 'text-ink-2 hover:text-ink'}`}>
+                    <span className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-[5px] border-ink transition-colors ${on ? 'bg-sign' : 'bg-panel group-hover:bg-sign'}`} aria-hidden="true" />
+                    {stop.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="mt-auto pt-8">
+          <p className="mb-4 flex items-center gap-2.5 px-1 text-sm text-muted" role="status">
+            <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${SERVER[server].dot}`} aria-hidden="true" />{SERVER[server].label}
+          </p>
+          <div className="flex items-center gap-2 border-t border-line pt-4">
+            {user?.photoURL && <img src={user.photoURL} alt="" className="h-8 w-8 rounded-full" referrerPolicy="no-referrer" />}
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">{user?.displayName || user?.email || 'Signed in'}</span>
+            <ThemeToggle />
+            <button type="button" className="btn-icon" onClick={logout} aria-label="Sign out" title="Sign out"><LogOut size={18} /></button>
+          </div>
+        </div>
+      </aside>
+    </>
+  );
+};
+
+export default Sidebar;

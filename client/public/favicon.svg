@@ -1,11 +1,5 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-  <g transform="scale(2) translate(0, 0)">
-    <path 
-      fill="#111827"
-      stroke="#818cf8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      stroke-width="2"
-      d="M8 9l3 3-3 3m5 0h3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <path d="M8 3h32a5 5 0 0 1 5 5v13h-2v6h2v13a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V27h2v-6H3V8a5 5 0 0 1 5-5z" fill="#14191f"/>
+  <path d="M12 36V12h5.6L24 24.2 30.4 12H36v24h-5.4V21.6L25.8 31h-3.6l-4.8-9.4V36z" fill="#ffcb05"/>
+  <path d="M3 24h42" stroke="#14191f" stroke-width="2"/>
 </svg>

@@ -1,30 +1,9 @@
-import { Rocket, Users, ShieldCheck, ShoppingCart, MessageSquare, ListChecks } from 'lucide-react';
+import type { MockDraft } from '../lib/types';
 
-interface TemplateData {
-    path: string;
-    method: string;
-    status: number;
-    response: string;
-    delay: number;
-    isDynamic: boolean;
-}
-
-interface Template {
-    id: string;
-    title: string;
-    subtitle: string;
-    icon: React.ReactNode;
-    method: string;
-    data: TemplateData;
-}
-
-const TEMPLATES: Template[] = [
+const TEMPLATES: { id: string; title: string; data: MockDraft }[] = [
     {
         id: 'users-crud',
         title: 'Users CRUD',
-        subtitle: 'Full REST API for user management',
-        icon: <Users className="w-5 h-5" />,
-        method: 'POST',
         data: {
             path: '/mock/users',
             method: 'POST',
@@ -39,10 +18,7 @@ const TEMPLATES: Template[] = [
     },
     {
         id: 'auth-login',
-        title: 'Auth Login',
-        subtitle: 'Login endpoint with JWT token',
-        icon: <ShieldCheck className="w-5 h-5" />,
-        method: 'POST',
+        title: 'Login',
         data: {
             path: '/mock/auth/login',
             method: 'POST',
@@ -59,9 +35,6 @@ const TEMPLATES: Template[] = [
     {
         id: 'products',
         title: 'Products',
-        subtitle: 'E-commerce product listing',
-        icon: <ShoppingCart className="w-5 h-5" />,
-        method: 'GET',
         data: {
             path: '/mock/products',
             method: 'GET',
@@ -78,9 +51,6 @@ const TEMPLATES: Template[] = [
     {
         id: 'comments',
         title: 'Comments',
-        subtitle: 'Nested comment thread API',
-        icon: <MessageSquare className="w-5 h-5" />,
-        method: 'GET',
         data: {
             path: '/mock/comments',
             method: 'GET',
@@ -96,9 +66,6 @@ const TEMPLATES: Template[] = [
     {
         id: 'todos',
         title: 'Todos',
-        subtitle: 'Task management API',
-        icon: <ListChecks className="w-5 h-5" />,
-        method: 'GET',
         data: {
             path: '/mock/todos',
             method: 'GET',
@@ -114,52 +81,14 @@ const TEMPLATES: Template[] = [
     },
 ];
 
-const methodBadgeColor = (m: string) => {
-    switch (m) {
-        case 'GET': return 'bg-emerald-50 text-emerald-700 border border-emerald-100';
-        case 'POST': return 'bg-indigo-50 text-indigo-700 border border-indigo-100';
-        default: return 'bg-indigo-500/20 text-indigo-700';
-    }
-};
-
-interface MockTemplatesProps {
-    onApplyTemplate: (data: TemplateData) => void;
-}
-
-const MockTemplates = ({ onApplyTemplate }: MockTemplatesProps) => {
-    return (
-        <div className="mb-8">
-            <div className="flex items-center gap-2 mb-4">
-                <Rocket className="w-4 h-4 text-indigo-700" />
-                <h3 className="text-sm font-semibold text-slate-600">Quick Start Templates</h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {TEMPLATES.map(template => (
-                    <button
-                        key={template.id}
-                        onClick={() => onApplyTemplate(template.data)}
-                        className="group rounded-lg border border-slate-200 bg-white shadow-sm p-4 rounded-xl text-left hover:border-indigo-500/30 transition-all cursor-pointer"
-                    >
-                        <div className="flex items-start gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-700 shrink-0 group-hover:bg-indigo-500/25 transition">
-                                {template.icon}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <div className="flex items-center gap-2 mb-0.5">
-                                    <span className="text-sm font-semibold text-slate-800 truncate">{template.title}</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold ${methodBadgeColor(template.method)}`}>
-                                        {template.method}
-                                    </span>
-                                </div>
-                                <p className="text-[11px] text-slate-500 leading-tight">{template.subtitle}</p>
-                            </div>
-                        </div>
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
-};
+/** One-click starting points for a new endpoint. */
+const MockTemplates = ({ onApply }: { onApply: (draft: MockDraft) => void }) => (
+    <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-sm text-muted">Start from</span>
+        {TEMPLATES.map(t => (
+            <button key={t.id} type="button" className="btn btn-line min-h-9 px-3 text-sm" onClick={() => onApply(t.data)}>{t.title}</button>
+        ))}
+    </div>
+);
 
 export default MockTemplates;

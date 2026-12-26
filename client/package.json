@@ -17,17 +17,20 @@
     "vite": "^6.3.5"
   },
   "dependencies": {
+    "@fontsource/barlow": "^6.0.0",
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/mukta": "^6.0.0",
+    "@fontsource/overpass-mono": "^6.0.0",
     "@tailwindcss/vite": "^4.1.17",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^5.1.2",
-    "chart.js": "^4.5.1",
     "firebase": "^12.6.0",
     "lucide-react": "^0.556.0",
     "react": "^19.1.0",
-    "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.1.0",
     "react-icons": "^5.5.0",
-    "react-toastify": "^11.0.5"
+    "react-toastify": "^11.0.5",
+    "yaml": "^2.9.1"
   }
 }
